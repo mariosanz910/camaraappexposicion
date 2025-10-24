@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mimo Interactivo</title>
+    <style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #121212; /* Fondo oscuro neutro */
+        color: #e0e0e0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+    }
+
+    h1 {
+        font-size: 2.5em;
+        margin: 20px 0;
+        color: #ffffff;
+        text-shadow: 0 0 10px rgba(0,0,0,0.5);
+    }
+
+    .game-container {
+        display: flex;
+        gap: 30px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 1400px;
+    }
+
+    .video-section {
+        position: relative;
+        background: #1e1e1e;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+    }
+
+    .video-container {
+        position: relative;
+        width: 640px;
+        height: 480px;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.7);
+        background: #000;
+    }
+
+    #video, #canvas {
+        position: absolute;
+        transform: scaleX(-1);
+        width: 100%;
+        height: 100%;
+    }
+
+    .control-panel {
+        background: #1f1f1f;
+        border-radius: 15px;
+        padding: 30px;
+        min-width: 400px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+    }
+
+    .challenge-box {
+        background: #2a2a2a;
+        border-radius: 10px;
+        padding: 25px;
+        margin: 20px 0;
+        text-align: center;
+        min-height: 120px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .challenge-emoji {
+        font-size: 4em;
+        margin-bottom: 10px;
+    }
+
+    .challenge-text {
+        font-size: 1.5em;
+        font-weight: bold;
+    }
+
+    .status-box {
+        background: #222222;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 15px 0;
+    }
+
+    .status-item {
+        display: flex;
+        justify-content: space-between;
+        margin: 10px 0;
+        font-size: 1.1em;
+    }
+
+    .score {
+        font-size: 2em;
+        font-weight: bold;
+        color: #ffcc00;
+        text-shadow: 0 0 6px rgba(255,204,0,0.7);
+    }
+
+    .btn {
+        background: #333333;
+        color: #ffffff;
+        border: 1px solid #555555;
+        padding: 15px 30px;
+        border-radius: 25px;
+        font-size: 1.1em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin: 5px;
+    }
+
+    .btn:hover {
+        background: #444444;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        transform: translateY(-2px);
+    }
+
+    .btn:active {
+        transform: translateY(0);
+    }
+
+    .success {
+        background: #28a745 !important;
+        border: 1px solid #1e7e34 !important;
+    }
+
+    .waiting {
+        background: #ff8800 !important;
+        border: 1px solid #cc7000 !important;
+    }
+
+    .voice-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        background: #ff4444;
+        border-radius: 50%;
+        margin-left: 10px;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+
+    .instructions {
+        background: #1a1a1a;
+        border-radius: 10px;
+        padding: 15px;
+        margin-top: 15px;
+        font-size: 0.9em;
+        line-height: 1.6;
+        color: #ccc;
+    }
+
+    .success-flash {
+        animation: flash 0.5s;
+    }
+
+    @keyframes flash {
+        0%, 100% { background: #2a2a2a; }
+        50% { background: #28a745; }
+    }
+
+    @media (max-width: 1200px) {
+        .game-container {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .video-container {
+            width: 90vw;
+            max-width: 640px;
+            height: auto;
+            aspect-ratio: 4/3;
+        }
+
+        .control-panel {
+            width: 90vw;
+            max-width: 640px;
+        }
+    }
+</style>
+
+</head>
+<body>
+    <h1>MIMO INTERACTIVO</h1>
+    
+    <div class="game-container">
+        <div class="video-section">
+            <div class="video-container">
+                <video id="video" autoplay playsinline></video>
+                <canvas id="canvas"></canvas>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="challenge-box" id="challengeBox">
+                <div class="challenge-emoji" id="challengeEmoji">🎮</div>
+                <div class="challenge-text" id="challengeText">Di "Empezar" para jugar</div>
+            </div>
+
+            <div class="status-box">
+                <div class="status-item">
+                    <span>🏆 Puntuación:</span>
+                    <span class="score" id="score">0</span>
+                </div>
+                <div class="status-item">
+                    <span>⏱️ Tiempo:</span>
+                    <span id="timer">--</span>
+                </div>
+                <div class="status-item">
+                    <span>🎤 Voz:</span>
+                    <span id="voiceStatus">Activa <span class="voice-indicator"></span></span>
+                </div>
+                <div class="status-item">
+                    <span>👋 Manos:</span>
+                    <span id="handStatus">Esperando...</span>
+                </div>
+            </div>
+
+            <div style="text-align: center;">
+                <button class="btn" onclick="startGame()">▶️ Iniciar Juego</button>
+            </div>
+
+            <div class="instructions">
+                <strong>📋 Comandos de Voz:</strong><br>
+                • "Empezar" / "Comenzar" - Inicia el juego<br>
+                • "Siguiente" / "Otro" - Nuevo reto<br>
+                • "Reiniciar" - Reinicia puntuación<br>
+                • "Pausa" - Pausa el juego<br><br>
+                <strong>🎯 Objetivo:</strong> Realiza el gesto con tus manos antes de que termine el tiempo!
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+
+    <script>
+        // Variables globales
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let gameActive = false;
+        let currentChallenge = null;
+        let score = 0;
+        let timeLeft = 0;
+        let timerInterval = null;
+        let detectedHands = { left: false, right: false };
+
+        // Retos del juego
+        const challenges = [
+            { id: 'left', emoji: '👈', text: 'Levanta la MANO IZQUIERDA', check: () => detectedHands.left && !detectedHands.right },
+            { id: 'right', emoji: '👉', text: 'Levanta la MANO DERECHA', check: () => detectedHands.right && !detectedHands.left },
+            { id: 'both', emoji: '🙌', text: 'Levanta AMBAS MANOS', check: () => detectedHands.left && detectedHands.right },
+            { id: 'none', emoji: '🚫', text: 'BAJA todas las manos', check: () => !detectedHands.left && !detectedHands.right },
+            { id: 'wave', emoji: '👋', text: 'Mueve una mano (cualquiera)', check: () => detectedHands.left || detectedHands.right }
+        ];
+
+        // Configurar canvas
+        canvas.width = 640;
+        canvas.height = 480;
+
+        // ========== MEDIAPIPE HANDS ==========
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.6
+        });
+
+        hands.onResults((results) => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            detectedHands = { left: false, right: false };
+
+            if (results.multiHandLandmarks && results.multiHandedness) {
+                for (let i = 0; i < results.multiHandLandmarks.length; i++) {
+                    const landmarks = results.multiHandLandmarks[i];
+                    const handedness = results.multiHandedness[i];
+                    
+                    // Video espejado: invertir etiquetas
+                    const isLeft = handedness.label === 'Right';
+                    detectedHands.left = detectedHands.left || isLeft;
+                    detectedHands.right = detectedHands.right || !isLeft;
+
+                    drawConnectors(ctx, landmarks, HAND_CONNECTIONS, { color: '#00FF00', lineWidth: 3 });
+                    drawLandmarks(ctx, landmarks, { color: '#FF0000', lineWidth: 2, radius: 4 });
+                }
+
+                document.getElementById('handStatus').textContent = 
+                    detectedHands.left && detectedHands.right ? 'Ambas detectadas ✅' :
+                    detectedHands.left ? 'Izquierda ✅' :
+                    detectedHands.right ? 'Derecha ✅' : 'Ninguna';
+
+                // Verificar si cumple el reto actual
+                if (gameActive && currentChallenge && currentChallenge.check()) {
+                    completeChallenge();
+                }
+            } else {
+                document.getElementById('handStatus').textContent = 'Ninguna';
+            }
+        });
+
+        // Iniciar cámara
+        const camera = new Camera(video, {
+            onFrame: async () => {
+                await hands.send({ image: video });
+            },
+            width: 640,
+            height: 480
+        });
+
+        camera.start();
+
+        // ========== WEB SPEECH API ==========
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let recognitionActive = false;
+        let restartAttempts = 0;
+        const MAX_RESTART_ATTEMPTS = 3;
+
+        function startRecognition() {
+            if (!recognition || recognitionActive) return;
+            
+            try {
+                recognitionActive = true;
+                recognition.start();
+                document.getElementById('voiceStatus').textContent = 'Activa 🎤';
+                restartAttempts = 0;
+            } catch (e) {
+                recognitionActive = false;
+                console.error('Error al iniciar:', e);
+                document.getElementById('voiceStatus').textContent = 'Error al iniciar ⚠️';
+            }
+        }
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.continuous = true;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                recognitionActive = true;
+                document.getElementById('voiceStatus').textContent = 'Activa 🎤';
+            };
+
+            recognition.onresult = (event) => {
+                const ultimo = event.results.length - 1;
+                const comando = event.results[ultimo][0].transcript.toLowerCase().trim();
+                
+                console.log('Comando detectado:', comando);
+                document.getElementById('voiceStatus').textContent = `"${comando}" ✅`;
+
+                // Procesar comandos
+                if (comando.includes('empezar') || comando.includes('comenzar') || comando.includes('iniciar')) {
+                    startGame();
+                } else if (comando.includes('siguiente') || comando.includes('otro') || comando.includes('skip')) {
+                    if (gameActive) nextChallenge();
+                } else if (comando.includes('reiniciar') || comando.includes('reset')) {
+                    resetGame();
+                } else if (comando.includes('pausa') || comando.includes('parar')) {
+                    pauseGame();
+                }
+
+                setTimeout(() => {
+                    if (recognitionActive) {
+                        document.getElementById('voiceStatus').textContent = 'Activa 🎤';
+                    }
+                }, 2000);
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Error de reconocimiento:', event.error);
+                recognitionActive = false;
+                
+                let errorMsg = '';
+                switch(event.error) {
+                    case 'aborted':
+                        errorMsg = '🔴 Micrófono abortado. Haz clic en "Activar Voz" ↓';
+                        break;
+                    case 'not-allowed':
+                        errorMsg = '🔴 Permiso denegado. Permite el micrófono en tu navegador';
+                        break;
+                    case 'no-speech':
+                        errorMsg = 'Sin audio detectado 🔇';
+                        // No es error crítico, reintentar automáticamente
+                        setTimeout(() => {
+                            if (!recognitionActive && restartAttempts < MAX_RESTART_ATTEMPTS) {
+                                restartAttempts++;
+                                startRecognition();
+                            }
+                        }, 1000);
+                        return;
+                    case 'audio-capture':
+                        errorMsg = '🔴 No se detecta micrófono. Verifica tu hardware';
+                        break;
+                    case 'network':
+                        errorMsg = '🔴 Error de red. Verifica tu conexión';
+                        break;
+                    default:
+                        errorMsg = `Error: ${event.error} ⚠️`;
+                }
+                
+                document.getElementById('voiceStatus').textContent = errorMsg;
+            };
+
+            recognition.onend = () => {
+                recognitionActive = false;
+                console.log('Reconocimiento terminado');
+                
+                // Reiniciar automáticamente si no hubo errores críticos
+                setTimeout(() => {
+                    if (!recognitionActive && restartAttempts < MAX_RESTART_ATTEMPTS) {
+                        restartAttempts++;
+                        startRecognition();
+                    }
+                }, 500);
+            };
+
+            // Iniciar reconocimiento con delay para evitar problemas
+            setTimeout(() => {
+                startRecognition();
+            }, 1000);
+        } else {
+            document.getElementById('voiceStatus').textContent = '❌ Navegador no compatible. Usa Chrome';
+        }
+
+        // Botón manual para reactivar el micrófono
+        function reactivateVoice() {
+            restartAttempts = 0;
+            if (recognition) {
+                startRecognition();
+            }
+        }
+
+        // ========== LÓGICA DEL JUEGO ==========
+        function startGame() {
+            if (!gameActive) {
+                gameActive = true;
+                score = 0;
+                updateScore();
+                nextChallenge();
+                document.getElementById('challengeText').textContent = 'Preparado...';
+            }
+        }
+
+        function nextChallenge() {
+            if (!gameActive) return;
+
+            // Elegir reto aleatorio
+            currentChallenge = challenges[Math.floor(Math.random() * challenges.length)];
+            
+            document.getElementById('challengeEmoji').textContent = currentChallenge.emoji;
+            document.getElementById('challengeText').textContent = currentChallenge.text;
+            document.getElementById('challengeBox').classList.remove('success-flash');
+
+            // Reiniciar timer
+            timeLeft = 10;
+            updateTimer();
+            
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimer();
+                
+                if (timeLeft <= 0) {
+                    failChallenge();
+                }
+            }, 1000);
+        }
+
+        function completeChallenge() {
+            if (!gameActive || !currentChallenge) return;
+            
+            clearInterval(timerInterval);
+            score += 10;
+            updateScore();
+            
+            document.getElementById('challengeBox').classList.add('success-flash');
+            document.getElementById('challengeText').textContent = '¡CORRECTO! +10 🎉';
+            
+            setTimeout(() => {
+                nextChallenge();
+            }, 1500);
+            
+            currentChallenge = null;
+        }
+
+        function failChallenge() {
+            clearInterval(timerInterval);
+            document.getElementById('challengeText').textContent = '¡Tiempo agotado! 😔';
+            
+            setTimeout(() => {
+                if (gameActive) {
+                    nextChallenge();
+                }
+            }, 2000);
+        }
+
+        function pauseGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            document.getElementById('challengeText').textContent = 'Juego pausado. Di "Empezar" para continuar';
+            document.getElementById('timer').textContent = '--';
+        }
+
+        function resetGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            score = 0;
+            updateScore();
+            document.getElementById('challengeEmoji').textContent = '🎮';
+            document.getElementById('challengeText').textContent = 'Di "Empezar" para jugar';
+            document.getElementById('timer').textContent = '--';
+        }
+
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+        }
+
+        function updateTimer() {
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = timeLeft + 's';
+            timerEl.style.color = timeLeft <= 2 ? '#ff4444' : 'white';
+        }
+    </script>
+</body>
+</html>
